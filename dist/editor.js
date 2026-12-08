@@ -943,6 +943,7 @@ class MarkdownWYSIWYG {
         this._updateToolbarActiveStates();
     }
     _clearToolbarActiveStates() {
+        if (!this.toolbar) return; // showToolbar: false
         this.options.buttons.forEach(btnConfig => {
             const buttonEl = this.toolbar.querySelector(`.md-toolbar-button-${btnConfig.id}`);
             if (buttonEl) buttonEl.classList.remove('active');
@@ -957,6 +958,7 @@ class MarkdownWYSIWYG {
         }
     }
     _updateWysiwygToolbarActiveStates() {
+        if (!this.toolbar) return; // showToolbar: false
         const selection = window.getSelection();
         if (!selection || selection.rangeCount === 0) return;
         const indentButton = this.toolbar.querySelector(`.md-toolbar-button-indent`);
@@ -1060,6 +1062,7 @@ class MarkdownWYSIWYG {
         });
     }
     _updateMarkdownToolbarActiveStates() {
+        if (!this.toolbar) return; // showToolbar: false
         if (!this.markdownArea || document.activeElement !== this.markdownArea) return;
         const textarea = this.markdownArea;
         const textValue = textarea.value;
@@ -1839,7 +1842,7 @@ class MarkdownWYSIWYG {
         let start = textarea.selectionStart;
         let end = textarea.selectionEnd;
         let selectedText = textarea.value.substring(start, end);
-        const buttonEl = this.toolbar.querySelector(`.md-toolbar-button-${buttonConfig.id}`);
+        const buttonEl = this.toolbar ? this.toolbar.querySelector(`.md-toolbar-button-${buttonConfig.id}`) : null;
         const isCurrentlyActive = buttonEl ? buttonEl.classList.contains('active') : false;
         let prefix = buttonConfig.mdPrefix || '';
         let suffix = buttonConfig.mdSuffix || '';

@@ -23,6 +23,27 @@ const ICON_TABLE_INSERT_ROW_BELOW = createIcon(`<rect x="4" y="5" width="16" hei
 const ICON_TABLE_INSERT_COL_LEFT = createIcon(`<rect x="9" y="4" width="10" height="16" rx="1"/><path d="M14 4v16M9 9h10M9 15h10M7 12H3M5.5 9.5 3 12l2.5 2.5"/>`);
 const ICON_TABLE_INSERT_COL_RIGHT = createIcon(`<rect x="5" y="4" width="10" height="16" rx="1"/><path d="M10 4v16M5 9h10M5 15h10M17 12h4M18.5 9.5 21 12l-2.5 2.5"/>`);
 
+// Default keyboard shortcuts: combination -> toolbar button id or editor command.
+// "Mod" is Ctrl on Windows/Linux and Cmd on macOS. Override or disable through the `shortcuts` option.
+const DEFAULT_SHORTCUTS = Object.freeze({
+    'Mod+Z': 'undo',
+    'Mod+Y': 'redo',
+    'Mod+Shift+Z': 'redo',
+    'Mod+B': 'bold',
+    'Mod+I': 'italic',
+    'Mod+Shift+X': 'strikethrough',
+    'Mod+K': 'link',
+    'Mod+E': 'inlinecode',
+    'Mod+Shift+7': 'ol',
+    'Mod+Shift+8': 'ul',
+    'Mod+Shift+9': 'blockquote',
+    'Mod+Alt+0': 'paragraph',
+    'Mod+Alt+1': 'heading1',
+    'Mod+Alt+2': 'heading2',
+    'Mod+Alt+3': 'heading3',
+});
+const HISTORY_SHORTCUTS = ['Mod+Z', 'Mod+Y', 'Mod+Shift+Z'];
+
 class MarkdownWYSIWYG {
     constructor(elementId, options = {}) {
         this.hostElement = document.getElementById(elementId);
@@ -64,8 +85,18 @@ class MarkdownWYSIWYG {
             initialMode: 'wysiwyg',
             tableGridMaxRows: 10,
             tableGridMaxCols: 10,
+            shortcuts: {},
             ...options
         };
+        this.commands = {
+            undo: () => this._undo(),
+            redo: () => this._redo(),
+            paragraph: () => this._applyHeading(0),
+            heading1: () => this._applyHeading(1),
+            heading2: () => this._applyHeading(2),
+            heading3: () => this._applyHeading(3),
+        };
+        this.shortcuts = this._buildShortcuts(this.options.shortcuts);
         this.currentMode = this.options.initialMode;
         this.undoStack = [];
         this.redoStack = [];
@@ -805,6 +836,8 @@ class MarkdownWYSIWYG {
                 button.innerHTML = buttonConfig.label;
                 button.title = buttonConfig.title;
                 button.dataset.buttonId = buttonConfig.id;
+                const ariaShortcuts = this._ariaShortcutsFor(buttonConfig.id);
+                if (ariaShortcuts) button.setAttribute('aria-keyshortcuts', ariaShortcuts);
                 const listener = () => this._handleToolbarClick(buttonConfig, button);
                 button.addEventListener('click', listener);
                 this.toolbarButtonListeners.push({ button, listener });
@@ -1289,11 +1322,89 @@ class MarkdownWYSIWYG {
                     document.execCommand('insertText', false, '    ');
                 }
             }
-        } else if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-            e.preventDefault(); this._undo();
-        } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-            e.preventDefault(); this._redo();
+        } else if (e.ctrlKey || e.metaKey) {
+            this._handleShortcut(e);
         }
+    }
+    _handleShortcut(e) {
+        // AltGr arrives as Ctrl+Alt on Windows: it types characters ("}" on German layouts), never a shortcut.
+        if (e.isComposing || (e.getModifierState && e.getModifierState('AltGraph'))) return;
+        const target = this.shortcuts.get(this._shortcutFromEvent(e));
+        if (target && this._runCommand(target)) {
+            e.preventDefault();
+        }
+    }
+    // Runs an editor command (undo, heading1...) or the toolbar button with that id.
+    // Returns false when there is nothing to run, so the browser keeps its default behavior.
+    _runCommand(target) {
+        const command = Object.prototype.hasOwnProperty.call(this.commands, target) ? this.commands[target] : null;
+        if (command) {
+            command();
+            return true;
+        }
+        const buttonConfig = this._findButtonById(target);
+        if (!buttonConfig) return false;
+        const buttonElement = this.toolbar ? this.toolbar.querySelector(`.md-toolbar-button-${buttonConfig.id}`) : null;
+        this._handleToolbarClick(buttonConfig, buttonElement);
+        return true;
+    }
+    _findButtonById(id) {
+        return this.options.buttons.find(btn => btn.id === id);
+    }
+    // Accepts "Ctrl+B", "cmd+b", "Mod+Shift+7"... and returns a canonical "mod+shift+7" (null if invalid).
+    _normalizeShortcut(combo) {
+        if (typeof combo !== 'string') return null;
+        const parts = combo.toLowerCase().split('+').map(part => part.trim()).filter(Boolean);
+        const key = parts.pop();
+        if (!key) return null;
+        const aliases = { ctrl: 'mod', control: 'mod', cmd: 'mod', command: 'mod', meta: 'mod', mod: 'mod', alt: 'alt', option: 'alt', shift: 'shift' };
+        const modifiers = new Set();
+        for (const part of parts) {
+            if (!Object.prototype.hasOwnProperty.call(aliases, part)) return null;
+            modifiers.add(aliases[part]);
+        }
+        return ['mod', 'alt', 'shift'].filter(m => modifiers.has(m)).concat(key).join('+');
+    }
+    // Same canonical form, from a keydown. Shift+7 and Alt+letter produce other characters
+    // ("&", "å"...), so digits and non-Latin layouts fall back to the physical key (e.code).
+    _shortcutFromEvent(e) {
+        let key = e.key && e.key.length === 1 ? e.key.toLowerCase() : '';
+        if (!/^[a-z]$/.test(key)) {
+            const physical = /^(?:Key|Digit)([A-Z0-9])$/.exec(e.code || '');
+            key = physical ? physical[1].toLowerCase() : (e.key || '').toLowerCase();
+        }
+        const modifiers = [];
+        if (e.ctrlKey || e.metaKey) modifiers.push('mod');
+        if (e.altKey) modifiers.push('alt');
+        if (e.shiftKey) modifiers.push('shift');
+        return modifiers.concat(key).join('+');
+    }
+    _buildShortcuts(custom) {
+        const shortcuts = new Map();
+        const apply = (combo, target) => {
+            const key = this._normalizeShortcut(combo);
+            if (!key) return;
+            if (target) shortcuts.set(key, target);
+            else shortcuts.delete(key);
+        };
+        // `shortcuts: false` turns off the formatting shortcuts; undo/redo always stay.
+        const defaults = custom === false ? HISTORY_SHORTCUTS : Object.keys(DEFAULT_SHORTCUTS);
+        defaults.forEach(combo => apply(combo, DEFAULT_SHORTCUTS[combo]));
+        if (custom && typeof custom === 'object') {
+            Object.keys(custom).forEach(combo => apply(combo, custom[combo]));
+        }
+        return shortcuts;
+    }
+    // aria-keyshortcuts value for a toolbar button ("Control+B", or "Meta+B" on macOS).
+    _ariaShortcutsFor(id) {
+        const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '');
+        const names = { mod: isMac ? 'Meta' : 'Control', alt: 'Alt', shift: 'Shift' };
+        const combos = [];
+        this.shortcuts.forEach((target, combo) => {
+            if (target !== id) return;
+            combos.push(combo.split('+').map(part => names[part] || part.toUpperCase()).join('+'));
+        });
+        return combos.join(' ');
     }
     _findParentElement(node, tagNameOrNames) {
         if (!node) return null;

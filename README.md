@@ -38,6 +38,7 @@ A versatile JavaScript-based Markdown editor that offers a seamless experience b
   - `Tab` / `Shift+Tab`: Indent/outdent, table cell nav
   - `Ctrl+Z` / `Cmd+Z`: Undo
   - `Ctrl+Y` / `Ctrl+Shift+Z`: Redo
+  - Formatting: bold, italic, strikethrough, link, inline code, lists, blockquote and headings (see [Keyboard Shortcuts](#keyboard-shortcuts)); customizable
 - **Lightweight and self-contained**
 - Built-in toolbar button titles/tooltips are in English.
 
@@ -121,6 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
 | initialMode        | string   | 'wysiwyg' | Starting mode: `'wysiwyg'` or `'markdown'`. |
 | tableGridMaxRows   | number   | 10      | Max rows in the insert table selector grid. |
 | tableGridMaxCols   | number   | 10      | Max columns in the insert table selector grid. |
+| shortcuts          | object \| false | {}  | Extra or overridden keyboard shortcuts, merged over the defaults. Map a key combination to a toolbar button id or an editor command; `null` disables one; `false` disables all formatting shortcuts (undo/redo stay). |
 
 ## Public Methods
 
@@ -128,6 +130,35 @@ document.addEventListener('DOMContentLoaded', () => {
 - `setValue(markdownString, isInitialSetup)`: Sets the content of the editor. Public calls trigger `onUpdate`; internal initial setup does not.
 - `switchToMode(mode)`: Switches mode: `'wysiwyg'` or `'markdown'`.
 - `destroy()`: Destroys the editor and cleans up listeners.
+
+## Keyboard Shortcuts
+
+`Mod` is <kbd>Ctrl</kbd> on Windows/Linux and <kbd>Cmd</kbd> on macOS. Shortcuts work in both WYSIWYG and Markdown modes.
+
+| Shortcut | Action |
+|----------|--------|
+| `Mod+B` / `Mod+I` | Bold / Italic |
+| `Mod+Shift+X` | Strikethrough |
+| `Mod+K` | Link |
+| `Mod+E` | Inline code |
+| `Mod+Shift+7` / `Mod+Shift+8` | Ordered / unordered list |
+| `Mod+Shift+9` | Blockquote |
+| `Mod+Alt+1` … `Mod+Alt+3` | Heading 1 to 3 |
+| `Mod+Alt+0` | Back to paragraph |
+| `Mod+Z` / `Mod+Y` / `Mod+Shift+Z` | Undo / redo |
+
+Customize them with the `shortcuts` option. Values are a toolbar button id (`bold`, `italic`, `strikethrough`, `link`, `inlinecode`, `codeblock`, `ul`, `ol`, `indent`, `outdent`, `blockquote`, `hr`...) or an editor command (`undo`, `redo`, `paragraph`, `heading1`, `heading2`, `heading3`):
+
+```js
+new MarkdownWYSIWYG('editor', {
+  shortcuts: {
+    'Mod+Shift+C': 'codeblock', // add
+    'Mod+E': null               // disable
+  }
+});
+```
+
+A shortcut whose button is not in the toolbar is left to the browser. Toolbar buttons expose their shortcuts through `aria-keyshortcuts` for screen readers.
 
 ## CDN Usage
 

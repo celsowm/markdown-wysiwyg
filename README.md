@@ -215,6 +215,22 @@ Contributions are welcome!
 3. Commit and push  
 4. Open a pull request
 
+### Running the tests
+
+The regression suite drives the editor in a real browser (Playwright + Chromium), against both
+builds (`dist/editor.esm.js` and `dist/editor.js`). It also runs on every pull request.
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+It covers the public API, Markdown round trips, every toolbar button in both modes, undo/redo,
+lists, tables, images, keyboard shortcuts and themes. The light theme is compared against the
+computed styles of v1.0.10 (`test/baseline/light-theme.json`), so any visual change shows up as a
+failing test.
+
 ## License
 
 MIT License. See `LICENSE` file for details.

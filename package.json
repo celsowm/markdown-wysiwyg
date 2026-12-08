@@ -5,6 +5,9 @@
   "main": "./dist/editor.esm.js",
   "style": "dist/editor.css",
   "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
   "keywords": [
     "markdown",
     "editor",
@@ -33,5 +36,9 @@
   },
   "peerDependencies": {
     "marked": ">=12.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.0",
+    "marked": "^18.0.0"
   }
 }

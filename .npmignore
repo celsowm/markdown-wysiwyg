@@ -1,0 +1,6 @@
+# Keep the published package as before: tests and CI stay out of it.
+node_modules/
+test/
+test-results/
+playwright-report/
+playwright.config.js

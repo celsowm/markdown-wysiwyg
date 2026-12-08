@@ -122,6 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
 | initialMode        | string   | 'wysiwyg' | Starting mode: `'wysiwyg'` or `'markdown'`. |
 | tableGridMaxRows   | number   | 10      | Max rows in the insert table selector grid. |
 | tableGridMaxCols   | number   | 10      | Max columns in the insert table selector grid. |
+| theme              | string   | 'light' | Color theme: `'light'`, `'dark'` or `'auto'` (follows `prefers-color-scheme`). |
 | shortcuts          | object \| false | {}  | Extra or overridden keyboard shortcuts, merged over the defaults. Map a key combination to a toolbar button id or an editor command; `null` disables one; `false` disables all formatting shortcuts (undo/redo stay). |
 
 ## Public Methods
@@ -129,6 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 - `getValue()`: Returns the current Markdown content as string.
 - `setValue(markdownString, isInitialSetup)`: Sets the content of the editor. Public calls trigger `onUpdate`; internal initial setup does not.
 - `switchToMode(mode)`: Switches mode: `'wysiwyg'` or `'markdown'`.
+- `setTheme(theme)`: Switches the color theme at runtime: `'light'`, `'dark'` or `'auto'`.
 - `destroy()`: Destroys the editor and cleans up listeners.
 
 ## Keyboard Shortcuts
@@ -159,6 +161,32 @@ new MarkdownWYSIWYG('editor', {
 ```
 
 A shortcut whose button is not in the toolbar is left to the browser. Toolbar buttons expose their shortcuts through `aria-keyshortcuts` for screen readers.
+
+## Theming
+
+The editor ships a light (default) and a dark theme. Menus, the table picker and
+the image dialog follow the same theme.
+
+```js
+const editor = new MarkdownWYSIWYG('myEditor', { theme: 'dark' });
+editor.setTheme('auto'); // follow the operating system
+```
+
+Every color is a CSS custom property on `.md-wysiwyg-editor-wrapper`, so you can
+match your app without overriding selectors:
+
+```css
+.md-wysiwyg-editor-wrapper[data-theme="dark"] {
+  --mdw-bg: #0f172a;
+  --mdw-accent: #38bdf8;
+}
+```
+
+Available variables: `--mdw-bg`, `--mdw-surface`, `--mdw-subtle`, `--mdw-border`,
+`--mdw-border-strong`, `--mdw-hover`, `--mdw-hover-border`, `--mdw-text`,
+`--mdw-text-muted`, `--mdw-text-faint`, `--mdw-accent`, `--mdw-accent-strong`,
+`--mdw-accent-soft`, `--mdw-accent-softer`, `--mdw-on-accent`, `--mdw-link`,
+`--mdw-rule`, `--mdw-drop-bg`, `--mdw-shadow`, `--mdw-focus-ring`.
 
 ## CDN Usage
 

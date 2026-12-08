@@ -83,6 +83,7 @@ class MarkdownWYSIWYG {
             initialMode: 'wysiwyg',
             tableGridMaxRows: 10,
             tableGridMaxCols: 10,
+            theme: 'light',
             shortcuts: {},
             ...options
         };
@@ -113,6 +114,7 @@ class MarkdownWYSIWYG {
     _init() {
         this.editorWrapper = document.createElement('div');
         this.editorWrapper.classList.add('md-wysiwyg-editor-wrapper');
+        this.setTheme(this.options.theme);
         this.hostElement.appendChild(this.editorWrapper);
         this._boundListeners = {};
         this._boundListeners.handleSelectionChange = this._handleSelectionChange.bind(this);
@@ -2663,6 +2665,16 @@ class MarkdownWYSIWYG {
             }
         }
     }
+    /**
+     * Switches the color theme without recreating the editor.
+     * @param {'light'|'dark'|'auto'} theme 'auto' follows prefers-color-scheme.
+     */
+    setTheme(theme) {
+        const value = ['light', 'dark', 'auto'].includes(theme) ? theme : 'light';
+        if (this.options) this.options.theme = value;
+        if (this.editorWrapper) this.editorWrapper.dataset.theme = value;
+    }
+
     destroy() {
         this._hideHeadingMenu();
         if (this.headingMenu && this.headingMenu.parentNode) {

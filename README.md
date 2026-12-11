@@ -38,6 +38,7 @@ A versatile JavaScript-based Markdown editor that offers a seamless experience b
   - `Tab` / `Shift+Tab`: Indent/outdent, table cell nav
   - `Ctrl+Z` / `Cmd+Z`: Undo
   - `Ctrl+Y` / `Ctrl+Shift+Z`: Redo
+  - Formatting: bold, italic, strikethrough, link, inline code, lists, blockquote and headings (see [Keyboard Shortcuts](#keyboard-shortcuts)); customizable
 - **Lightweight and self-contained**
 - Built-in toolbar button titles/tooltips are in English.
 
@@ -121,13 +122,71 @@ document.addEventListener('DOMContentLoaded', () => {
 | initialMode        | string   | 'wysiwyg' | Starting mode: `'wysiwyg'` or `'markdown'`. |
 | tableGridMaxRows   | number   | 10      | Max rows in the insert table selector grid. |
 | tableGridMaxCols   | number   | 10      | Max columns in the insert table selector grid. |
+| theme              | string   | 'light' | Color theme: `'light'`, `'dark'` or `'auto'` (follows `prefers-color-scheme`). |
+| shortcuts          | object \| false | {}  | Extra or overridden keyboard shortcuts, merged over the defaults. Map a key combination to a toolbar button id or an editor command; `null` disables one; `false` disables all formatting shortcuts (undo/redo stay). |
 
 ## Public Methods
 
 - `getValue()`: Returns the current Markdown content as string.
 - `setValue(markdownString, isInitialSetup)`: Sets the content of the editor. Public calls trigger `onUpdate`; internal initial setup does not.
 - `switchToMode(mode)`: Switches mode: `'wysiwyg'` or `'markdown'`.
+- `setTheme(theme)`: Switches the color theme at runtime: `'light'`, `'dark'` or `'auto'`.
 - `destroy()`: Destroys the editor and cleans up listeners.
+
+## Keyboard Shortcuts
+
+`Mod` is <kbd>Ctrl</kbd> on Windows/Linux and <kbd>Cmd</kbd> on macOS. Shortcuts work in both WYSIWYG and Markdown modes.
+
+| Shortcut | Action |
+|----------|--------|
+| `Mod+B` / `Mod+I` | Bold / Italic |
+| `Mod+Shift+X` | Strikethrough |
+| `Mod+K` | Link |
+| `Mod+E` | Inline code |
+| `Mod+Shift+7` / `Mod+Shift+8` | Ordered / unordered list |
+| `Mod+Shift+9` | Blockquote |
+| `Mod+Alt+1` … `Mod+Alt+3` | Heading 1 to 3 |
+| `Mod+Alt+0` | Back to paragraph |
+| `Mod+Z` / `Mod+Y` / `Mod+Shift+Z` | Undo / redo |
+
+Customize them with the `shortcuts` option. Values are a toolbar button id (`bold`, `italic`, `strikethrough`, `link`, `inlinecode`, `codeblock`, `ul`, `ol`, `indent`, `outdent`, `blockquote`, `hr`...) or an editor command (`undo`, `redo`, `paragraph`, `heading1`, `heading2`, `heading3`):
+
+```js
+new MarkdownWYSIWYG('editor', {
+  shortcuts: {
+    'Mod+Shift+C': 'codeblock', // add
+    'Mod+E': null               // disable
+  }
+});
+```
+
+A shortcut whose button is not in the toolbar is left to the browser. Toolbar buttons expose their shortcuts through `aria-keyshortcuts` for screen readers.
+
+## Theming
+
+The editor ships a light (default) and a dark theme. Menus, the table picker and
+the image dialog follow the same theme.
+
+```js
+const editor = new MarkdownWYSIWYG('myEditor', { theme: 'dark' });
+editor.setTheme('auto'); // follow the operating system
+```
+
+Every color is a CSS custom property on `.md-wysiwyg-editor-wrapper`, so you can
+match your app without overriding selectors:
+
+```css
+.md-wysiwyg-editor-wrapper[data-theme="dark"] {
+  --mdw-bg: #0f172a;
+  --mdw-accent: #38bdf8;
+}
+```
+
+Available variables: `--mdw-bg`, `--mdw-surface`, `--mdw-subtle`, `--mdw-border`,
+`--mdw-border-strong`, `--mdw-hover`, `--mdw-hover-border`, `--mdw-text`,
+`--mdw-text-muted`, `--mdw-text-faint`, `--mdw-accent`, `--mdw-accent-strong`,
+`--mdw-accent-soft`, `--mdw-accent-softer`, `--mdw-on-accent`, `--mdw-link`,
+`--mdw-rule`, `--mdw-drop-bg`, `--mdw-shadow`, `--mdw-focus-ring`.
 
 ## CDN Usage
 
@@ -155,6 +214,22 @@ Contributions are welcome!
 2. Create a feature branch  
 3. Commit and push  
 4. Open a pull request
+
+### Running the tests
+
+The regression suite drives the editor in a real browser (Playwright + Chromium), against both
+builds (`dist/editor.esm.js` and `dist/editor.js`). It also runs on every pull request.
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+It covers the public API, Markdown round trips, every toolbar button in both modes, undo/redo,
+lists, tables, images, keyboard shortcuts and themes. The light theme is compared against the
+computed styles of v1.0.10 (`test/baseline/light-theme.json`), so any visual change shows up as a
+failing test.
 
 ## License
 
